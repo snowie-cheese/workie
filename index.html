@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Workie">
+<meta name="theme-color" content="#f5f0ff" id="themeColor">
+<title>Workie</title>
+<link rel="icon" id="favIcon">
+<link rel="apple-touch-icon" id="touchIcon">
+<style>
+/* ===== Pastel lavender theme (dark variant follows iPhone dark mode) ===== */
+:root{--bg:#f5f0ff;--surface:#fff;--soft:#ebe2ff;--line:#dccdfb;--accent:#7c4ddb;--accent-ink:#fff;--ink:#1f1336;--ink2:#6a5c86;--warn:#d9365e;--ok:#2e9d6a}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#15101f;--surface:#221a31;--soft:#342852;--line:#43356a;--accent:#c4a8ff;--accent-ink:#1f1336;--ink:#f3edff;--ink2:#b5a7d1;--warn:#ff8aa5;--ok:#7fe0b0}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{min-height:100vh;overflow-x:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;background:none;border:0;padding:0}
+button:active{transform:scale(.97)}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0} h2{font-size:21px} h3{font-size:18px}
+p{margin:6px 0}
+.muted{color:var(--ink2)} .small{font-size:14px} .center{text-align:center}
+input,textarea,select{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink)}
+textarea{resize:vertical;min-height:80px}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+label{display:block;font-size:14px;font-weight:700;color:var(--ink2);margin:14px 0 6px}
+
+/* Header */
+#hdr{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 6px) 16px 10px;border-bottom:1px solid var(--line)}
+#hdr>*,main>*{max-width:600px;margin-left:auto;margin-right:auto}
+.hrow{display:flex;align-items:center;gap:10px;min-height:44px}
+#hdr h1{font-size:26px;flex:1}
+#hdate{color:var(--ink2);font-weight:600;font-size:15px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:18px;flex:none}
+.iconbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qa{display:flex;gap:8px;margin-top:6px}
+.qa input{border-radius:14px;padding:12px 14px}
+.qa button{flex:none;width:50px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-size:26px;font-weight:700}
+#qaPreview{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+#search{margin-top:8px}
+
+/* Chips */
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.chip.btn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 12px;font-size:14px}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.acc{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+
+main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+
+/* Today bar */
+.todaybar{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.todaybar::-webkit-scrollbar{display:none}
+.tbchip{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 12px;text-align:left;min-width:92px}
+.tbchip b{display:block;font-size:22px;line-height:1.1}
+.tbchip span{font-size:12px;color:var(--ink2);font-weight:600}
+.tbchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tbchip.on span{color:var(--accent-ink)}
+.tbchip.hot b{color:var(--warn)}
+.tbchip.on.hot b{color:var(--accent-ink)}
+.notice{display:block;width:100%;text-align:left;background:var(--soft);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:14px;font-weight:600}
+
+/* Project sections */
+.proj{background:var(--surface);border-radius:18px;margin-bottom:14px;border:1.5px solid var(--line);border-left:7px solid var(--pc);overflow:hidden}
+.phead{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 12px;cursor:pointer}
+.pemoji{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--pc) 45%,transparent);display:grid;place-items:center;font-size:22px;flex:none}
+.pt{flex:1;min-width:0}
+.pt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psub{display:block;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn{width:38px;height:38px;border-radius:11px;background:var(--soft);font-size:20px;font-weight:700;flex:none;color:var(--accent)}
+.caret{font-size:12px;color:var(--ink2);transition:transform .15s;flex:none}
+.proj.closed .caret{transform:rotate(-90deg)}
+.proj.closed .pbody{display:none}
+.pbody{padding:0 12px 10px}
+.empty{padding:6px 4px 10px;color:var(--ink2);font-size:14px}
+
+.task{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--soft)}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:1px;display:grid;place-items:center;font-size:14px;color:var(--accent-ink)}
+.task.urgent .chk{border-color:var(--warn)}
+.task.done .chk{background:var(--accent);border-color:var(--accent)}
+.task.done .ttext{text-decoration:line-through;color:var(--ink2)}
+.tbody{flex:1;min-width:0;cursor:pointer}
+.ttext{word-wrap:break-word;white-space:pre-wrap}
+.tmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tmeta:empty{display:none}
+.task.waiting .ttext{color:var(--ink2)}
+.inline-add{display:flex;gap:8px;padding:8px 0 4px}
+.inline-add input{padding:9px 12px}
+.inline-add button{flex:none;padding:0 14px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700}
+.donetog{font-size:13px;font-weight:700;color:var(--ink2);padding:8px 2px 2px}
+.addfirst{display:block;width:100%;padding:18px;border-radius:18px;border:2px dashed var(--line);color:var(--accent);font-weight:700;margin-bottom:14px}
+
+/* Meetings */
+.mtools{display:flex;gap:8px;margin-bottom:8px}
+.mtools button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:15px}
+.mtools button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pastebanner{display:block;width:100%;padding:16px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:18px;margin-bottom:12px}
+.dayhdr{font-size:15px;font-weight:800;margin:18px 4px 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.dayhdr.today{color:var(--accent)}
+.mtg{display:flex;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-left:7px solid var(--cc);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.mtg.past{opacity:.55}
+.mtg.now{box-shadow:0 0 0 2.5px var(--accent)}
+.mtime{width:56px;flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.mtime span{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.mmain{flex:1;min-width:0}
+.mtitle{font-weight:700;word-wrap:break-word}
+.mrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.join{background:#5b5fc7;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;text-decoration:none}
+.mnote{margin-top:8px;min-height:70px;font-size:15px}
+
+/* Settings */
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h3{margin-bottom:6px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--soft)}
+.row:first-of-type{border-top:0}
+.row .grow{flex:1;min-width:0}
+.btn{display:inline-block;padding:11px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:15px;text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--warn)}
+.btn.full{display:block;width:100%;margin-top:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns .btn{flex:1}
+
+/* Tab bar */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+#tabs button{flex:1;max-width:200px;padding:6px 0;font-size:12px;font-weight:700;color:var(--ink2);border-radius:12px}
+#tabs button i{display:block;font-style:normal;font-size:22px;line-height:1.2}
+#tabs button.on{color:var(--accent);background:var(--soft)}
+
+/* Sheet */
+#veil{position:fixed;inset:0;background:rgba(20,10,40,.4);z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:22px 22px 0 0;max-height:88vh;overflow-y:auto;padding:10px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.2)}
+#sheet>*{max-width:600px;margin-left:auto;margin-right:auto}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheethdr{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sheethdr h2{flex:1}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+.picklist button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 6px;border-top:1px solid var(--line);font-size:17px;text-align:left}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600}
+.toggle input{width:24px;height:24px;accent-color:var(--accent)}
+
+/* Toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-size:15px;font-weight:600;display:flex;gap:14px;align-items:center;max-width:92vw}
+#toast button{color:var(--accent);font-weight:800;filter:brightness(1.6)}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="hrow">
+    <h1 id="htitle">Workie</h1>
+    <span id="hdate"></span>
+    <button class="iconbtn" id="searchBtn" aria-label="Search">🔍</button>
+  </div>
+  <div id="qaArea">
+    <form class="qa" id="qaForm" autocomplete="off">
+      <input id="qa" enterkeyhint="done" placeholder="Add a task…  try: call Linh fri #acme !">
+      <button type="submit" aria-label="Add">+</button>
+    </form>
+    <div id="qaPreview"></div>
+    <input id="search" type="search" placeholder="Search tasks" hidden>
+  </div>
+</header>
+<main id="main"></main>
+<nav id="tabs">
+  <button data-tab="projects"><i>📋</i>Projects</button>
+  <button data-tab="meetings"><i>📅</i>Meetings</button>
+  <button data-tab="settings"><i>⚙️</i>Settings</button>
+</nav>
+<div id="veil" hidden></div>
+<div id="sheet" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+/* ===== 1. STATE (saved in localStorage on this phone) ===== */
+const KEY = 'workie.v1';
+const INBOX = 'inbox';
+const COLORS = ['#ff9ec4', '#9ee0bd', '#9cc3ff', '#ffd36b', '#c6a8ff', '#ffb38a', '#8fdde3', '#c9c9d6'];
+const CAL_COLORS = ['#7c8cff', '#ff8fb8', '#4cc9a0', '#ffb547', '#b07cff', '#4db8e8', '#ff7f6b', '#9aa0b4'];
+
+function blank() {
+  return {
+    v: 1,
+    projects: [{ id: INBOX, name: 'Inbox', emoji: '📥', color: '#c9c9d6', keywords: [], notes: '', archived: false }],
+    tasks: [], meetings: [], mnotes: {}, calColors: {}, collapsed: {},
+    settings: { shortcut: 'Workie Meetings' }, lastImport: null,
+  };
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+  return blank();
+}
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Could not save'); } }
+
+// Screen-only state (not saved)
+const ui = { tab: 'projects', filter: 'all', search: '', searchOpen: false, adding: null, showDone: {}, qaPid: null, awaitingPaste: false, openNotes: {}, showPast: false };
+
+/* ===== 2. HELPERS ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => dstr(new Date());
+const fromStr = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = fromStr(s); d.setDate(d.getDate() + n); return dstr(d); };
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+function dayDiff(s) { return Math.round((fromStr(s) - fromStr(today())) / 864e5); }
+function fmtDue(s) {
+  const n = dayDiff(s);
+  if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n === -1) return 'Yesterday';
+  const d = fromStr(s);
+  if (n > 1 && n < 7) return WD[d.getDay()];
+  return d.getDate() + ' ' + MON[d.getMonth()];
+}
+function fmtDay(s) {
+  const n = dayDiff(s), d = fromStr(s), base = WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
+  return n === 0 ? 'Today · ' + base : n === 1 ? 'Tomorrow · ' + base : base;
+}
+function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+const proj = id => S.projects.find(p => p.id === id) || S.projects[0];
+const activeProjects = () => S.projects.filter(p => !p.archived);
+const norm = s => ' ' + String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+
+let toastTimer;
+function toast(msg, undo) {
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + (undo ? ' <button id="undoBtn">Undo</button>' : '');
+  t.hidden = false;
+  if (undo) $('#undoBtn').onclick = () => { undo(); t.hidden = true; };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, undo ? 4500 : 2500);
+}
+
+/* ===== 3. SMART PROJECT MATCHING ===== */
+// Finds the project whose name or keyword appears in the text (longest match wins).
+function guessProject(text) {
+  const t = norm(text); let best = null, bestLen = 0;
+  for (const p of activeProjects()) {
+    if (p.id === INBOX) continue;
+    for (const k of [p.name, ...(p.keywords || [])]) {
+      const kn = norm(k).trim();
+      if (kn && t.includes(' ' + kn + ' ') && kn.length > bestLen) { best = p.id; bestLen = kn.length; }
+    }
+  }
+  return best;
+}
+function findByTag(tag) {
+  const t = tag.toLowerCase();
+  const ps = activeProjects();
+  return ps.find(p => p.name.toLowerCase().replace(/\s+/g, '') === t)
+    || ps.find(p => (p.keywords || []).some(k => k.toLowerCase().replace(/\s+/g, '') === t))
+    || ps.find(p => p.name.toLowerCase().replace(/\s+/g, '').startsWith(t));
+}
+
+/* ===== 4. QUICK-ADD PARSER: "call Linh fri #acme !" ===== */
+const WDFULL = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function dateWord(w, next) {
+  const t = today();
+  if (w === 'today' || w === 'tod') return [t, 1];
+  if (w === 'tmr' || w === 'tmrw' || w === 'tomorrow') return [addDays(t, 1), 1];
+  if (w === 'nw' || w === 'nextweek' || (w === 'next' && next === 'week')) {
+    const d = fromStr(t).getDay(); return [addDays(t, ((8 - d) % 7) || 7), w === 'next' ? 2 : 1];
+  }
+  const wi = WDFULL.findIndex(x => x === w || x.slice(0, 3) === w);
+  if (wi >= 0) { const d = fromStr(t).getDay(); return [addDays(t, (wi - d + 7) % 7), 1]; }
+  let m = /^\+(\d{1,3})d?$/.exec(w); if (m) return [addDays(t, +m[1]), 1];
+  m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(w);          // day/month[/year]
+  if (m) {
+    const now = new Date(); let y = m[3] ? +m[3] : now.getFullYear(); if (y < 100) y += 2000;
+    const dt = new Date(y, +m[2] - 1, +m[1]);
+    if (dt.getMonth() !== +m[2] - 1) return null;
+    if (!m[3] && dstr(dt) < t) dt.setFullYear(y + 1);
+    return [dstr(dt), 1];
+  }
+  return null;
+}
+function parseQuick(raw, defaultPid) {
+  const words = raw.trim().split(/\s+/).filter(Boolean);
+  const keep = []; let due = null, urgent = false, pid = null, newProject = null;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], lw = w.toLowerCase();
+    if (/^!{1,3}$/.test(w)) { urgent = true; continue; }
+    if (/^#\S+/.test(w)) {
+      const tag = w.slice(1).replace(/[.,;:]+$/, ''); const p = findByTag(tag);
+      if (p) pid = p.id; else newProject = tag.charAt(0).toUpperCase() + tag.slice(1);
+      continue;
+    }
+    const dw = dateWord(lw.replace(/[.,;:]+$/, ''), (words[i + 1] || '').toLowerCase());
+    if (dw && !due) {
+      due = dw[0]; i += dw[1] - 1;
+      if (keep.length && /^(on|by|due|before)$/i.test(keep[keep.length - 1])) keep.pop();
+      continue;
+    }
+    keep.push(w);
+  }
+  const text = keep.join(' ');
+  if (!pid && !newProject) pid = (defaultPid && defaultPid !== INBOX) ? defaultPid : (guessProject(text) || defaultPid || INBOX);
+  return { text, pid, newProject, due, urgent };
+}
+
+/* ===== 5. TASK ACTIONS ===== */
+function addTask(raw, defaultPid, overridePid) {
+  const q = parseQuick(raw, defaultPid);
+  if (!q.text) return null;
+  if (q.newProject) {
+    const p = { id: uid(), name: q.newProject, emoji: '📁', color: COLORS[S.projects.length % COLORS.length], keywords: [], notes: '', archived: false };
+    S.projects.push(p); q.pid = p.id;
+  }
+  if (overridePid) q.pid = overridePid;
+  const now = Date.now();
+  const t = { id: uid(), text: q.text, pid: q.pid, due: q.due, urgent: q.urgent, waiting: '', done: false, doneAt: null, created: now, updated: now };
+  S.tasks.push(t);
+  if (S.collapsed[t.pid]) delete S.collapsed[t.pid];
+  save();
+  return t;
+}
+function toggleDone(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  t.done = !t.done; t.doneAt = t.done ? Date.now() : null; t.updated = Date.now(); save(); render();
+  if (t.done) toast('✓ Done', () => { t.done = false; t.doneAt = null; save(); render(); });
+}
+function sortTasks(list) {
+  const td = today();
+  const rank = t => (t.due && t.due < td) ? 0 : t.urgent ? 1 : t.waiting ? 3 : 2;
+  return list.sort((a, b) => rank(a) - rank(b) || (a.due || '9999').localeCompare(b.due || '9999') || a.created - b.created);
+}
+function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+const STALE_MS = 30 * 864e5;
+const staleTasks = () => S.tasks.filter(t => !t.done && Date.now() - t.updated > STALE_MS);
+
+/* ===== 6. RENDER: shell ===== */
+function render() {
+  const d = new Date();
+  $('#hdate').textContent = WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  $('#qaArea').hidden = ui.tab !== 'projects';
+  $('#searchBtn').hidden = ui.tab !== 'projects';
+  $('#htitle').textContent = ui.tab === 'projects' ? 'Workie' : ui.tab === 'meetings' ? 'Meetings' : 'Settings';
+  $('#main').innerHTML = ui.tab === 'projects' ? viewProjects() : ui.tab === 'meetings' ? viewMeetings() : viewSettings();
+  renderPreview();
+  if (ui.adding) { const el = document.querySelector('.inline-add input'); if (el) el.focus(); }
+}
+
+function renderPreview() {
+  const raw = $('#qa').value; const el = $('#qaPreview');
+  if (!raw.trim()) { el.innerHTML = ''; return; }
+  const q = parseQuick(raw, INBOX);
+  const p = ui.qaPid ? proj(ui.qaPid) : q.newProject ? null : proj(q.pid);
+  el.innerHTML =
+    `<button class="chip btn" data-act="pickqa">→ ${p ? esc(p.emoji + ' ' + p.name) : '＋ new project “' + esc(q.newProject) + '”'} ▾</button>` +
+    (q.due ? `<span class="chip acc">📆 ${esc(fmtDue(q.due))}</span>` : '') +
+    (q.urgent ? '<span class="chip warn">❗ urgent</span>' : '');
+}
+
+/* ===== 7. RENDER: projects dashboard ===== */
+function taskRow(t) {
+  const td = today(), chips = [];
+  if (t.urgent && !t.done) chips.push('<span class="chip warn">❗</span>');
+  if (t.due && !t.done) chips.push(`<span class="chip ${t.due < td ? 'warn' : t.due === td ? 'acc' : ''}">📆 ${esc(fmtDue(t.due))}</span>`);
+  if (t.waiting && !t.done) chips.push(`<span class="chip">⏳ ${esc(t.waiting)}</span>`);
+  if (ui.search || ui.filter !== 'all') { const p = proj(t.pid); chips.push(`<span class="chip">${esc(p.emoji + ' ' + p.name)}</span>`); }
+  return `<div class="task${t.done ? ' done' : ''}${t.urgent ? ' urgent' : ''}${t.waiting ? ' waiting' : ''}">
+    <button class="chk" data-act="done" data-id="${t.id}" aria-label="Done">${t.done ? '✓' : ''}</button>
+    <div class="tbody" data-act="edit" data-id="${t.id}"><div class="ttext">${esc(t.text)}</div><div class="tmeta">${chips.join('')}</div></div>
+  </div>`;
+}
+function nextMeetingFor(pid) {
+  const now = Date.now();
+  return upcomingMeetings().find(m => new Date(m.end).getTime() > now && meetingProject(m) === pid);
+}
+function viewProjects() {
+  const td = today(), open = S.tasks.filter(t => !t.done);
+  const overdue = open.filter(t => t.due && t.due < td).length;
+  const dueToday = open.filter(t => t.due === td).length;
+  const urgent = open.filter(t => t.urgent).length;
+  const mToday = S.meetings.filter(m => dstr(new Date(m.start)) === td).length;
+  let h = `<div class="todaybar">
+    <button class="tbchip${ui.filter === 'all' ? ' on' : ''}" data-act="filter" data-f="all"><b>${open.length}</b><span>All open</span></button>
+    <button class="tbchip hot${ui.filter === 'today' ? ' on' : ''}" data-act="filter" data-f="today"><b>${overdue + dueToday}</b><span>${overdue ? overdue + ' overdue · ' : ''}Due today</span></button>
+    <button class="tbchip hot${ui.filter === 'urgent' ? ' on' : ''}" data-act="filter" data-f="urgent"><b>${urgent}</b><span>Urgent</span></button>
+    <button class="tbchip" data-act="tab" data-tab="meetings"><b>${mToday}</b><span>Meetings today</span></button>
+  </div>`;
+  const stale = staleTasks().length;
+  if (stale && ui.filter === 'all' && !ui.search) h += `<button class="notice" data-act="cleanup">🧹 ${stale} task${stale > 1 ? 's' : ''} untouched for 30+ days. Tidy up?</button>`;
+
+  const q = ui.search.trim().toLowerCase();
+  const match = t => {
+    if (q && !t.text.toLowerCase().includes(q)) return false;
+    if (ui.filter === 'today') return !t.done && t.due && t.due <= td;
+    if (ui.filter === 'urgent') return !t.done && t.urgent;
+    return true;
+  };
+  const filtering = q || ui.filter !== 'all';
+  const ws = weekStart();
+  let shown = 0;
+  for (const p of activeProjects()) {
+    const tasks = sortTasks(S.tasks.filter(t => t.pid === p.id && !t.done && match(t)));
+    const doneWeek = S.tasks.filter(t => t.pid === p.id && t.done && t.doneAt >= ws && match(t));
+    if (p.id === INBOX && !tasks.length && ui.adding !== INBOX) continue;
+    if (filtering && !tasks.length) continue;
+    shown++;
+    const closed = S.collapsed[p.id] && !filtering && ui.adding !== p.id;
+    const allOpen = S.tasks.filter(t => t.pid === p.id && !t.done);
+    const nextDue = allOpen.map(t => t.due).filter(Boolean).sort()[0];
+    const nm = p.id === INBOX ? null : nextMeetingFor(p.id);
+    const sub = [allOpen.length ? allOpen.length + ' open' : 'All clear ✨'];
+    if (nextDue) sub.push('next ' + fmtDue(nextDue));
+    if (nm) sub.push('📅 ' + (dstr(new Date(nm.start)) === td ? hm(new Date(nm.start)) : fmtDue(dstr(new Date(nm.start)))) + ' ' + nm.title);
+    h += `<section class="proj${closed ? ' closed' : ''}" style="--pc:${esc(p.color)}">
+      <div class="phead" data-act="collapse" data-pid="${p.id}">
+        <span class="pemoji">${esc(p.emoji)}</span>
+        <div class="pt"><b>${esc(p.name)}</b><span class="psub">${esc(sub.join(' · '))}</span></div>
+        <span class="caret">▼</span>
+        <button class="pbtn" data-act="padd" data-pid="${p.id}" aria-label="Add task">+</button>
+        <button class="pbtn" data-act="pedit" data-pid="${p.id}" aria-label="Edit project">⋯</button>
+      </div>
+      <div class="pbody">
+        ${tasks.map(taskRow).join('') || (ui.adding === p.id ? '' : '<div class="empty">No open tasks. Tap + to add one.</div>')}
+        ${ui.adding === p.id ? `<form class="inline-add" data-pid="${p.id}"><input placeholder="New task for ${esc(p.name)}… (tmr, !)" enterkeyhint="done"><button>Add</button></form>` : ''}
+        ${doneWeek.length ? `<button class="donetog" data-act="showdone" data-pid="${p.id}">${ui.showDone[p.id] ? '▾' : '▸'} ✓ ${doneWeek.length} done this week</button>` : ''}
+        ${ui.showDone[p.id] ? sortTasks(doneWeek).map(taskRow).join('') : ''}
+      </div>
+    </section>`;
+  }
+  if (!filtering) h += `<button class="addfirst" data-act="newproj">＋ New project</button>`;
+  else if (!shown) h += `<p class="center muted">Nothing here 🎉</p>`;
+  if (activeProjects().length === 1 && !S.tasks.length) h += `<p class="center muted small">Tip: make one section per project, then add a few keywords (client name, people) so new tasks land in the right place by themselves.</p>`;
+  return h;
+}
+
+/* ===== 8. MEETINGS ===== */
+function calColor(cal) {
+  if (!cal) return CAL_COLORS[CAL_COLORS.length - 1];
+  if (!S.calColors[cal]) { S.calColors[cal] = CAL_COLORS[Object.keys(S.calColors).length % CAL_COLORS.length]; save(); }
+  return S.calColors[cal];
+}
+function meetingProject(m) { return m.pid || guessProject(m.title + ' ' + (m.cal || '')); }
+function upcomingMeetings() { return S.meetings.slice().sort((a, b) => a.start.localeCompare(b.start)); }
+function findJoin(s) {
+  const m = /https?:\/\/(?:teams\.microsoft\.com|teams\.live\.com|[\w.-]*zoom\.us|meet\.google\.com)\/[^\s<>"'\])]+/i.exec(s || '');
+  return m ? m[0] : '';
+}
+function parseDate(s) {
+  if (!s) return null;
+  let d = new Date(s); if (!isNaN(d)) return d;
+  d = new Date(String(s).replace(/\s+at\s+/i, ' ')); return isNaN(d) ? null : d;
+}
+// Text made by the iPhone Shortcut: blocks that start with @@EVENT, one "X: value" line per field.
+function parseEvents(txt) {
+  const out = [];
+  for (const block of String(txt).split('@@EVENT').slice(1)) {
+    const f = {}, notes = []; let inNotes = false;
+    for (const line of block.split(/\r?\n/)) {
+      if (inNotes) { notes.push(line); continue; }
+      const m = /^\s*([TSECALUN]):\s?(.*)$/.exec(line);
+      if (!m) continue;
+      if (m[1] === 'N') { inNotes = true; notes.push(m[2]); } else f[m[1]] = m[2].trim();
+    }
+    const start = parseDate(f.S); if (!start) continue;
+    let end = parseDate(f.E); if (!end || end < start) end = new Date(start.getTime() + 30 * 6e4);
+    const allDay = /^(yes|true|1)$/i.test(f.A || '');
+    const title = f.T || '(No title)', cal = f.C || '';
+    const n = notes.join('\n');
+    out.push({ id: hash(cal + '|' + title + '|' + start.toISOString()), title, cal, loc: f.L || '', start: start.toISOString(), end: end.toISOString(), allDay,
+      join: findJoin((f.U || '') + ' ' + (f.L || '') + ' ' + n) || (/^https?:\/\//.test(f.U || '') ? f.U : ''), src: 'import' });
+  }
+  return out;
+}
+function importEvents(list) {
+  if (!list.length) { toast('No meetings found in the copied text'); return false; }
+  const from = Math.min(new Date(new Date().setHours(0, 0, 0, 0)).getTime(), ...list.map(m => new Date(m.start).getTime()));
+  const keepPid = {}; S.meetings.forEach(m => { if (m.pid) keepPid[m.id] = m.pid; });
+  // Replace imported meetings from the start of the new window onward; keep older history and manual ones.
+  S.meetings = S.meetings.filter(m => m.src !== 'import' || new Date(m.start).getTime() < from);
+  const seen = new Set(S.meetings.map(m => m.id));
+  for (const m of list) if (!seen.has(m.id)) { if (keepPid[m.id]) m.pid = keepPid[m.id]; S.meetings.push(m); seen.add(m.id); }
+  const cutoff = Date.now() - 30 * 864e5;
+  S.meetings = S.meetings.filter(m => new Date(m.end).getTime() > cutoff);
+  for (const id of Object.keys(S.mnotes)) if (!S.meetings.some(m => m.id === id)) delete S.mnotes[id];
+  S.lastImport = Date.now(); save();
+  toast(`📅 ${list.length} meeting${list.length > 1 ? 's' : ''} updated`);
+  return true;
+}
+async function pasteMeetings() {
+  ui.awaitingPaste = false;
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt && txt.includes('@@EVENT')) { importEvents(parseEvents(txt)); render(); return; }
+  } catch (e) {}
+  render(); openPasteSheet();
+}
+function runShortcut() {
+  ui.awaitingPaste = true; render();
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.settings.shortcut || 'Workie Meetings');
+}
+function meetingCard(m) {
+  const s = new Date(m.start), e = new Date(m.end), now = Date.now();
+  const past = e.getTime() < now, live = s.getTime() <= now && e.getTime() > now;
+  const pid = meetingProject(m), p = pid ? proj(pid) : null;
+  const note = S.mnotes[m.id] || '';
+  return `<div class="mtg${past ? ' past' : ''}${live ? ' now' : ''}" style="--cc:${esc(calColor(m.cal))}">
+    <div class="mtime">${m.allDay ? 'All day' : hm(s) + `<span>${hm(e)}</span>`}</div>
+    <div class="mmain">
+      <div class="mtitle">${live ? '<span class="chip acc">Now</span> ' : ''}${esc(m.title)}</div>
+      <div class="mrow">
+        ${m.cal ? `<span class="chip" style="background:color-mix(in srgb,${esc(calColor(m.cal))} 22%,transparent)">${esc(m.cal)}</span>` : ''}
+        <button class="chip btn" data-act="mproj" data-id="${m.id}">${p ? esc(p.emoji + ' ' + p.name) : '＋ project'}</button>
+        ${m.join ? `<a class="join" href="${esc(m.join)}">Join</a>` : ''}
+        <button class="chip btn" data-act="mnote" data-id="${m.id}">📝${note ? ' •' : ''}</button>
+        <button class="chip btn" data-act="mtask" data-id="${m.id}">＋ task</button>
+        ${m.src === 'manual' ? `<button class="chip btn" data-act="mdel" data-id="${m.id}">🗑</button>` : ''}
+      </div>
+      ${m.loc && !/^https?:/.test(m.loc) && !(m.join && /teams|zoom|meet/i.test(m.loc)) ?`<div class="small muted" style="margin-top:4px">📍 ${esc(m.loc)}</div>` : ''}
+      ${ui.openNotes[m.id] ? `<textarea class="mnote" data-note="${m.id}" placeholder="Notes for this meeting…">${esc(note)}</textarea>` : ''}
+    </div>
+  </div>`;
+}
+function viewMeetings() {
+  let h = '';
+  if (ui.awaitingPaste) h += `<button class="pastebanner" data-act="paste">📥 Tap to paste meetings</button>`;
+  h += `<div class="mtools">
+    <button class="primary" data-act="runsc">🔄 Get meetings</button>
+    <button data-act="paste">📥 Paste</button>
+    <button data-act="madd">＋ Add</button>
+  </div>
+  <p class="small muted center">${S.lastImport ? 'Updated ' + fmtAgo(S.lastImport) : 'Not imported yet. See Settings → Meetings for the one-time setup.'}</p>`;
+  const td = today(), list = upcomingMeetings();
+  const past = list.filter(m => dstr(new Date(m.start)) < td);
+  const coming = list.filter(m => dstr(new Date(m.start)) >= td);
+  if (!coming.length) h += `<p class="center muted" style="margin-top:30px">No upcoming meetings 🌿</p>`;
+  let day = '';
+  for (const m of coming) {
+    const d = dstr(new Date(m.start));
+    if (d !== day) { day = d; h += `<div class="dayhdr${d === td ? ' today' : ''}">${esc(fmtDay(d))}</div>`; }
+    h += meetingCard(m);
+  }
+  if (past.length) {
+    h += `<button class="donetog" data-act="showpast" style="margin-top:16px">${ui.showPast ? '▾' : '▸'} Earlier meetings (${past.length})</button>`;
+    if (ui.showPast) { day = ''; for (const m of past.reverse()) { const d = dstr(new Date(m.start)); if (d !== day) { day = d; h += `<div class="dayhdr">${esc(fmtDay(d))}</div>`; } h += meetingCard(m); } }
+  }
+  return h;
+}
+function fmtAgo(t) {
+  const m = Math.round((Date.now() - t) / 6e4);
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+  return Math.round(h / 24) + ' days ago';
+}
+
+/* ===== 9. SETTINGS ===== */
+function viewSettings() {
+  const ps = activeProjects().filter(p => p.id !== INBOX), arch = S.projects.filter(p => p.archived);
+  const cals = Object.keys(S.calColors);
+  const oldDone = S.tasks.filter(t => t.done && Date.now() - t.doneAt > STALE_MS).length;
+  return `<div class="card"><h3>Projects</h3>
+      ${ps.map(p => `<div class="row"><span class="pemoji" style="--pc:${esc(p.color)}">${esc(p.emoji)}</span>
+        <div class="grow"><b>${esc(p.name)}</b><div class="small muted">${p.keywords.length ? 'Keywords: ' + esc(p.keywords.join(', ')) : 'No keywords yet'}</div></div>
+        <button class="btn" data-act="pedit" data-pid="${p.id}">Edit</button></div>`).join('') || '<p class="muted small">No projects yet.</p>'}
+      <button class="btn primary full" data-act="newproj">＋ New project</button>
+      ${arch.length ? `<p class="small muted" style="margin-top:14px">Archived</p>` + arch.map(p => `<div class="row"><div class="grow">${esc(p.emoji + ' ' + p.name)}</div><button class="btn" data-act="unarch" data-pid="${p.id}">Restore</button></div>`).join('') : ''}
+    </div>
+    <div class="card"><h3>Meetings</h3>
+      <p class="small muted">Workie reads your meetings from the iPhone Calendar app with a Shortcut. Set it up once using the steps in the README. Tap a project’s ⋯ to add keywords, or add a calendar’s name as a keyword so all its meetings go to that project.</p>
+      <label for="scName">Shortcut name</label>
+      <input id="scName" value="${esc(S.settings.shortcut)}">
+      ${cals.length ? '<label>Calendars seen</label>' + cals.map(c => `<span class="chip" style="margin:0 6px 6px 0;background:color-mix(in srgb,${esc(S.calColors[c])} 30%,transparent)">${esc(c)}</span>`).join('') : ''}
+    </div>
+    <div class="card"><h3>Tidy up</h3>
+      <p class="small muted">${staleTasks().length} open task(s) untouched for 30+ days · ${oldDone} done task(s) older than 30 days</p>
+      <div class="btns"><button class="btn" data-act="cleanup">Review old tasks</button><button class="btn" data-act="purgedone">Clear old done</button></div>
+    </div>
+    <div class="card"><h3>Backup</h3>
+      <p class="small muted">Everything is stored only on this phone. Export a backup now and then.</p>
+      <div class="btns"><button class="btn" data-act="export">Export backup</button><button class="btn" data-act="import">Restore backup</button></div>
+      <button class="btn full" data-act="csv">Export tasks as CSV</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+    <p class="center small muted">Workie · data stays on your phone</p>`;
+}
+
+/* ===== 10. SHEETS (bottom pop-ups) ===== */
+function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheet').hidden = false; $('#veil').hidden = false; $('#sheet').scrollTop = 0; }
+function closeSheet() { $('#sheet').hidden = true; $('#veil').hidden = true; $('#sheet').innerHTML = ''; }
+
+function projectPicker(title, onPick, current, allowNone) {
+  openSheet(`<div class="sheethdr"><h2>${esc(title)}</h2></div><div class="picklist">
+    ${allowNone ? `<button data-pick="">— No project</button>` : ''}
+    ${activeProjects().map(p => `<button data-pick="${p.id}"><span class="pemoji" style="--pc:${esc(p.color)};width:34px;height:34px">${esc(p.emoji)}</span>${esc(p.name)}${p.id === current ? ' ✓' : ''}</button>`).join('')}
+  </div>`);
+  $('#sheet').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { closeSheet(); onPick(b.dataset.pick); });
+}
+
+function editTask(id, preset) {
+  const t = id ? S.tasks.find(x => x.id === id) : Object.assign({ text: '', pid: INBOX, due: null, urgent: false, waiting: '' }, preset);
+  if (!t) return;
+  let pid = t.pid, due = t.due;
+  const draft = { text: t.text, urgent: t.urgent, waiting: t.waiting || '' };   // unsaved edits survive the project picker
+  const td = today();
+  const nextMon = addDays(td, ((8 - fromStr(td).getDay()) % 7) || 7);
+  const draw = () => {
+    openSheet(`<div class="sheethdr"><h2>${id ? 'Edit task' : 'New task'}</h2><button class="btn primary" id="tSave">Save</button></div>
+      <textarea id="tText" rows="3" placeholder="What needs doing?">${esc(draft.text)}</textarea>
+      <label>Project</label>
+      <button class="chip btn" id="tProj">${esc(proj(pid).emoji + ' ' + proj(pid).name)} ▾</button>
+      <label>Due</label>
+      <div class="btns" style="margin-top:0">
+        ${[['Today', td], ['Tomorrow', addDays(td, 1)], ['Next Mon', nextMon], ['None', '']].map(([l, v]) => `<button class="chip btn${(due || '') === v ? ' on' : ''}" data-due="${v}">${l}</button>`).join('')}
+      </div>
+      <input type="date" id="tDue" value="${esc(due || '')}" style="margin-top:8px">
+      <label class="toggle"><input type="checkbox" id="tUrg" ${draft.urgent ? 'checked' : ''}> ❗ Urgent</label>
+      <label for="tWait">⏳ Waiting on (optional)</label>
+      <input id="tWait" placeholder="e.g. Linh to send the file" value="${esc(draft.waiting)}">
+      ${id ? `<div class="btns"><button class="btn" id="tDone">${t.done ? 'Mark not done' : '✓ Mark done'}</button><button class="btn danger" id="tDel">Delete</button></div>` : ''}`);
+    $('#tProj').onclick = () => {
+      Object.assign(draft, { text: $('#tText').value, urgent: $('#tUrg').checked, waiting: $('#tWait').value });
+      projectPicker('Move to project', v => { pid = v || INBOX; draw(); }, pid);
+    };
+    $('#sheet').querySelectorAll('[data-due]').forEach(b => b.onclick = () => { due = b.dataset.due || null; $('#tDue').value = due || ''; $('#sheet').querySelectorAll('[data-due]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#tDue').onchange = e => { due = e.target.value || null; $('#sheet').querySelectorAll('[data-due]').forEach(x => x.classList.toggle('on', x.dataset.due === (due || ''))); };
+    $('#tSave').onclick = () => {
+      const text = $('#tText').value.trim(); if (!text) { toast('Write something first'); return; }
+      const vals = { text, pid, due, urgent: $('#tUrg').checked, waiting: $('#tWait').value.trim(), updated: Date.now() };
+      if (id) Object.assign(t, vals);
+      else S.tasks.push(Object.assign({ id: uid(), done: false, doneAt: null, created: Date.now() }, vals));
+      save(); closeSheet(); render();
+    };
+    if (id) {
+      $('#tDone').onclick = () => { closeSheet(); toggleDone(id); };
+      $('#tDel').onclick = () => {
+        const i = S.tasks.indexOf(t); S.tasks.splice(i, 1); save(); closeSheet(); render();
+        toast('Task deleted', () => { S.tasks.splice(i, 0, t); save(); render(); });
+      };
+    }
+  };
+  draw();
+  if (!id) $('#tText').focus();
+}
+
+function editProject(id) {
+  const p = id ? proj(id) : { name: '', emoji: '📁', color: COLORS[S.projects.length % COLORS.length], keywords: [], notes: '' };
+  const isInbox = id === INBOX;
+  let color = p.color;
+  const count = id ? S.tasks.filter(t => t.pid === id).length : 0;
+  openSheet(`<div class="sheethdr"><h2>${id ? (isInbox ? 'Inbox' : 'Edit project') : 'New project'}</h2><button class="btn primary" id="pSave">Save</button></div>
+    ${isInbox ? '<p class="small muted">Tasks that don’t match any project land here.</p>' : `
+    <div style="display:flex;gap:10px"><div style="width:76px"><label for="pEmoji">Emoji</label><input id="pEmoji" value="${esc(p.emoji)}" style="text-align:center;font-size:22px;padding:6px"></div>
+    <div style="flex:1"><label for="pName">Name</label><input id="pName" value="${esc(p.name)}" placeholder="e.g. Acme rollout"></div></div>
+    <label>Colour</label><div class="swatches">${COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" style="background:${c}" data-c="${c}"></button>`).join('')}</div>
+    <label for="pKw">Keywords (comma separated)</label>
+    <input id="pKw" value="${esc(p.keywords.join(', '))}" placeholder="client name, people, calendar name">
+    <p class="small muted">Any task or meeting containing one of these words goes to this project automatically.</p>`}
+    <label for="pNotes">Project notes</label>
+    <textarea id="pNotes" rows="4" placeholder="Links, contacts, context…">${esc(p.notes || '')}</textarea>
+    ${id && !isInbox ? `<div class="btns"><button class="btn" id="pUp">↑ Move up</button><button class="btn" id="pDown">↓ Move down</button></div>
+      <div class="btns"><button class="btn" id="pArch">Archive</button>${count ? '' : '<button class="btn danger" id="pDel">Delete</button>'}</div>` : ''}`);
+  $('#sheet').querySelectorAll('.sw').forEach(b => b.onclick = () => { color = b.dataset.c; $('#sheet').querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#pSave').onclick = () => {
+    if (!isInbox) {
+      const name = $('#pName').value.trim(); if (!name) { toast('Give it a name'); return; }
+      Object.assign(p, { name, emoji: $('#pEmoji').value.trim() || '📁', color, keywords: $('#pKw').value.split(',').map(s => s.trim()).filter(Boolean) });
+    }
+    p.notes = $('#pNotes').value;
+    if (!id) { p.id = uid(); p.archived = false; S.projects.push(p); }
+    save(); closeSheet(); render();
+  };
+  const move = dir => {
+    const i = S.projects.indexOf(p); let j = i + dir;
+    while (S.projects[j] && S.projects[j].archived) j += dir;
+    if (j < 1 || j >= S.projects.length) return;
+    S.projects.splice(i, 1); S.projects.splice(j, 0, p); save(); render(); toast(dir < 0 ? 'Moved up' : 'Moved down');
+  };
+  if (id && !isInbox) {
+    $('#pUp').onclick = () => move(-1); $('#pDown').onclick = () => move(1);
+    $('#pArch').onclick = () => { p.archived = true; save(); closeSheet(); render(); toast('Archived. Restore it in Settings.'); };
+    if ($('#pDel')) $('#pDel').onclick = () => { S.projects.splice(S.projects.indexOf(p), 1); save(); closeSheet(); render(); };
+  }
+}
+
+function addMeetingSheet() {
+  const td = today();
+  openSheet(`<div class="sheethdr"><h2>Add meeting</h2><button class="btn primary" id="mSave">Save</button></div>
+    <p class="small muted">For an account that can’t be connected to the iPhone Calendar.</p>
+    <label for="mT">Title</label><input id="mT">
+    <label for="mD">Date</label><input type="date" id="mD" value="${td}">
+    <div style="display:flex;gap:10px"><div style="flex:1"><label for="mS">Start</label><input type="time" id="mS" value="10:00"></div>
+    <div style="flex:1"><label for="mE">End</label><input type="time" id="mE" value="10:30"></div></div>
+    <label for="mC">Account / calendar (optional)</label><input id="mC" placeholder="e.g. Client B">
+    <label for="mJ">Teams link (optional)</label><input id="mJ" type="url" placeholder="https://teams.microsoft.com/…">`);
+  $('#mSave').onclick = () => {
+    const title = $('#mT').value.trim(), d = $('#mD').value; if (!title || !d) { toast('Add a title and date'); return; }
+    const [y, mo, da] = d.split('-').map(Number);
+    const at = t => { const [h, mi] = (t || '00:00').split(':').map(Number); return new Date(y, mo - 1, da, h, mi); };
+    let s = at($('#mS').value), e = at($('#mE').value); if (e <= s) e = new Date(s.getTime() + 30 * 6e4);
+    S.meetings.push({ id: uid(), title, cal: $('#mC').value.trim(), loc: '', start: s.toISOString(), end: e.toISOString(), allDay: false, join: findJoin($('#mJ').value) || $('#mJ').value.trim(), src: 'manual' });
+    save(); closeSheet(); render();
+  };
+}
+
+function openPasteSheet() {
+  openSheet(`<div class="sheethdr"><h2>Paste meetings</h2><button class="btn primary" id="pgo">Import</button></div>
+    <p class="small muted">Long-press the box below and tap <b>Paste</b>. It should contain the text copied by the Workie Meetings Shortcut.</p>
+    <textarea id="ptxt" rows="8"></textarea>`);
+  $('#pgo').onclick = () => { if (importEvents(parseEvents($('#ptxt').value))) { closeSheet(); render(); } };
+}
+
+function cleanupSheet() {
+  const list = staleTasks();
+  if (!list.length) { toast('Nothing old to tidy ✨'); return; }
+  openSheet(`<div class="sheethdr"><h2>Tidy up</h2><button class="btn primary" id="cDone">Close</button></div>
+    <p class="small muted">These have not been touched for 30+ days. Keep, finish or drop each one.</p>
+    ${list.map(t => `<div class="row" data-row="${t.id}"><div class="grow"><div>${esc(t.text)}</div><div class="small muted">${esc(proj(t.pid).emoji + ' ' + proj(t.pid).name)}</div></div>
+      <button class="chip btn" data-c="keep" data-id="${t.id}">Keep</button><button class="chip btn" data-c="done" data-id="${t.id}">✓</button><button class="chip btn" data-c="drop" data-id="${t.id}">Drop</button></div>`).join('')}`);
+  $('#cDone').onclick = () => { closeSheet(); render(); };
+  $('#sheet').querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    const t = S.tasks.find(x => x.id === b.dataset.id); if (!t) return;
+    if (b.dataset.c === 'keep') t.updated = Date.now();
+    if (b.dataset.c === 'done') { t.done = true; t.doneAt = Date.now(); t.updated = Date.now(); }
+    if (b.dataset.c === 'drop') S.tasks.splice(S.tasks.indexOf(t), 1);
+    save(); b.closest('[data-row]').remove();
+    if (!$('#sheet').querySelector('[data-row]')) { closeSheet(); render(); toast('All tidy ✨'); }
+  });
+}
+
+/* ===== 11. BACKUP ===== */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function exportCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Project', 'Task', 'Due', 'Urgent', 'Waiting on', 'Done', 'Created', 'Done at'].map(q).join(',')];
+  for (const t of S.tasks) rows.push([proj(t.pid).name, t.text, t.due || '', t.urgent ? 'yes' : '', t.waiting, t.done ? 'yes' : '', new Date(t.created).toISOString().slice(0, 10), t.doneAt ? new Date(t.doneAt).toISOString().slice(0, 10) : ''].map(q).join(','));
+  download('workie-tasks-' + today() + '.csv', '﻿' + rows.join('\n'), 'text/csv');
+}
+
+/* ===== 12. EVENTS ===== */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id, pid = el.dataset.pid;
+  if (a === 'tab') { ui.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (a === 'filter') { ui.filter = ui.filter === el.dataset.f ? 'all' : el.dataset.f; render(); return; }
+  if (a === 'done') { e.stopPropagation(); toggleDone(id); return; }
+  if (a === 'edit') { editTask(id); return; }
+  if (a === 'padd') { e.stopPropagation(); ui.adding = ui.adding === pid ? null : pid; delete S.collapsed[pid]; render(); return; }
+  if (a === 'pedit') { e.stopPropagation(); editProject(pid); return; }
+  if (a === 'collapse') { if (S.collapsed[pid]) delete S.collapsed[pid]; else S.collapsed[pid] = 1; save(); render(); return; }
+  if (a === 'showdone') { ui.showDone[pid] = !ui.showDone[pid]; render(); return; }
+  if (a === 'newproj') { editProject(null); return; }
+  if (a === 'unarch') { proj(pid).archived = false; save(); render(); return; }
+  if (a === 'cleanup') { cleanupSheet(); return; }
+  if (a === 'purgedone') { const n = S.tasks.length; S.tasks = S.tasks.filter(t => !(t.done && Date.now() - t.doneAt > STALE_MS)); save(); render(); toast(`Removed ${n - S.tasks.length} old done task(s)`); return; }
+  if (a === 'pickqa') {
+    projectPicker('Add to project', v => { ui.qaPid = v || INBOX; renderPreview(); $('#qa').focus(); }, ui.qaPid);
+    return;
+  }
+  if (a === 'runsc') { runShortcut(); return; }
+  if (a === 'paste') { pasteMeetings(); return; }
+  if (a === 'madd') { addMeetingSheet(); return; }
+  if (a === 'showpast') { ui.showPast = !ui.showPast; render(); return; }
+  if (a === 'mnote') { ui.openNotes[id] = !ui.openNotes[id]; render(); const ta = document.querySelector(`[data-note="${id}"]`); if (ta) ta.focus(); return; }
+  if (a === 'mproj') {
+    const m = S.meetings.find(x => x.id === id);
+    projectPicker('Meeting belongs to', v => { m.pid = v || null; save(); render(); }, meetingProject(m), true);
+    return;
+  }
+  if (a === 'mtask') { const m = S.meetings.find(x => x.id === id); editTask(null, { pid: meetingProject(m) || INBOX, text: '' }); return; }
+  if (a === 'mdel') { const i = S.meetings.findIndex(x => x.id === id); const m = S.meetings.splice(i, 1)[0]; save(); render(); toast('Meeting removed', () => { S.meetings.splice(i, 0, m); save(); render(); }); return; }
+  if (a === 'export') { download('workie-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); return; }
+  if (a === 'import') { $('#fileIn').click(); return; }
+  if (a === 'csv') { exportCsv(); return; }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'fileIn' && e.target.files[0]) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result); if (!Array.isArray(d.projects) || !Array.isArray(d.tasks)) throw 0;
+        if (!confirm('Replace everything on this phone with this backup?')) return;
+        S = Object.assign(blank(), d); save(); render(); toast('Backup restored');
+      } catch (err) { toast('⚠️ That file is not a Workie backup'); }
+    };
+    r.readAsText(e.target.files[0]);
+  }
+  if (e.target.id === 'scName') { S.settings.shortcut = e.target.value.trim() || 'Workie Meetings'; save(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.note) { const v = e.target.value; if (v.trim()) S.mnotes[e.target.dataset.note] = v; else delete S.mnotes[e.target.dataset.note]; save(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('.inline-add'); if (!f) return;
+  e.preventDefault();
+  const inp = f.querySelector('input');
+  if (addTask(inp.value, f.dataset.pid)) { inp.value = ''; render(); }
+});
+$('#qaForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = addTask($('#qa').value, INBOX, ui.qaPid);
+  if (!t) return;
+  $('#qa').value = ''; ui.qaPid = null; ui.filter = 'all'; render();
+  toast('Added to ' + proj(t.pid).emoji + ' ' + proj(t.pid).name);
+});
+$('#qa').addEventListener('input', () => { if (!$('#qa').value.trim()) ui.qaPid = null; renderPreview(); });
+$('#searchBtn').onclick = () => {
+  ui.searchOpen = !ui.searchOpen; $('#search').hidden = !ui.searchOpen; $('#searchBtn').classList.toggle('on', ui.searchOpen);
+  if (ui.searchOpen) $('#search').focus(); else { $('#search').value = ''; ui.search = ''; render(); }
+};
+$('#search').addEventListener('input', e => { ui.search = e.target.value; render(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; ui.adding = null; render(); window.scrollTo(0, 0); });
+$('#veil').onclick = closeSheet;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea')) render(); });
+
+/* ===== 13. APP ICON (drawn at runtime so the file stays single & offline) ===== */
+function makeIcon() {
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 180; const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 180, 180); gr.addColorStop(0, '#d9c6ff'); gr.addColorStop(1, '#8a5ce6');
+    g.fillStyle = gr; g.fillRect(0, 0, 180, 180);
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(42, 38, 96, 108, 18); g.fill();
+    g.strokeStyle = '#8a5ce6'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(62, 72); g.lineTo(72, 82); g.lineTo(90, 62); g.stroke();
+    g.beginPath(); g.moveTo(62, 112); g.lineTo(72, 122); g.lineTo(90, 102); g.stroke();
+    g.strokeStyle = '#d9c6ff'; g.beginPath(); g.moveTo(102, 74); g.lineTo(120, 74); g.moveTo(102, 114); g.lineTo(120, 114); g.stroke();
+    const url = cv.toDataURL('image/png'); $('#touchIcon').href = url; $('#favIcon').href = url;
+  } catch (e) {}
+}
+
+/* ===== START ===== */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+$('#themeColor').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+render();
+makeIcon();
+setInterval(() => { if (ui.tab === 'meetings' && !document.activeElement.matches('input,textarea')) render(); }, 60000);
+</script>
+</body>
+</html>
