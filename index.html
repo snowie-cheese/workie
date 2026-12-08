@@ -478,7 +478,8 @@ function parseEvents(txt) {
 }
 function importEvents(list) {
   if (!list.length) { toast('No meetings found in the copied text'); return false; }
-  const from = Math.min(new Date(new Date().setHours(0, 0, 0, 0)).getTime(), ...list.map(m => new Date(m.start).getTime()));
+  // Replace from "now" (or the earliest imported meeting) so meetings earlier today survive a Shortcut that only looks ahead.
+  const from = Math.min(Date.now(), ...list.map(m => new Date(m.start).getTime()));
   const keepPid = {}; S.meetings.forEach(m => { if (m.pid) keepPid[m.id] = m.pid; });
   // Replace imported meetings from the start of the new window onward; keep older history and manual ones.
   S.meetings = S.meetings.filter(m => m.src !== 'import' || new Date(m.start).getTime() < from);

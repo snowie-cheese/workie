@@ -33,11 +33,8 @@ For each Teams/Outlook account:
 ### Step 2: Make the "Workie Meetings" Shortcut (5 min, once)
 In the **Shortcuts** app, tap **+** and add these actions:
 
-1. **Date**: Current Date.
-2. **Adjust Date**: *Get Start of Day* of the **Date**. Rename the result to `From`.
-3. **Adjust Date**: *Add 8 days* to `From`. Rename the result to `To`.
-4. **Find Calendar Events** where **Start Date is between `From` and `To`**. Sort by Start Date, Oldest First, and leave Limit off.
-5. **Repeat with Each** item in **Calendar Events**. Inside the repeat, add a **Text** action with exactly these lines:
+1. **Find Calendar Events** (German: „Kalenderereignisse suchen“; search `Kalender`). Tap **Add Filter**, then set the filter to **Start Date** → **is in the next** → `8` **days**. Sort by Start Date, Oldest First, and leave Limit off. No date variables are needed. Workie keeps meetings from earlier today that this filter leaves out.
+2. **Repeat with Each** item in **Calendar Events**. Inside the repeat, add a **Text** action with exactly these lines:
    ```
    @@EVENT
    T: [Repeat Item → Title]
@@ -50,9 +47,9 @@ In the **Shortcuts** app, tap **+** and add these actions:
    N: [Repeat Item → Notes]
    ```
    To insert each `[ … ]`, tap *Repeat Item* in the variable bar and choose the property. For **Start Date** and **End Date**, tap the inserted variable, set **Date Format → ISO 8601**, and turn on **Include ISO 8601 Time**.
-6. After **End Repeat**, add **Combine Text**: *Repeat Results* with *New Lines*.
-7. **Copy to Clipboard**.
-8. Optional: **Show Notification** "Meetings copied. Go back to Workie and tap Paste".
+3. After **End Repeat**, add **Combine Text**: *Repeat Results* with *New Lines*.
+4. **Copy to Clipboard**.
+5. Optional: **Show Notification** "Meetings copied. Go back to Workie and tap Paste".
 
 Name the shortcut **Workie Meetings**. If you choose another name, type it in Workie → Settings → Meetings.
 
