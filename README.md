@@ -18,8 +18,8 @@ Example: `send invoice to Linh fri !`. If "Linh" is a keyword of Acme, the task 
 Tap the **→ project ▾** chip under the box to override the guess. Each section's **+** adds a task straight into that project.
 
 ## Install on iPhone
-1. Put this folder in a GitHub repo, for example `workie`. Then go to Settings → Pages → Deploy from branch `main`, folder `/root`.
-2. Open `https://<your-github-name>.github.io/workie/` in Safari.
+1. GitHub Pages is already on for this repo (Settings → Pages → Deploy from branch `main`, folder `/root`).
+2. Open `https://snowie-cheese.github.io/workie/` in Safari.
 3. Tap Share → **Add to Home Screen**.
 
 ## Meetings: one-time setup
