@@ -171,6 +171,7 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 <script>
 /* ===== 1. STATE (saved in localStorage on this phone) ===== */
 const KEY = 'workie.v1';
+const APP_VERSION = '1.4';   // bump with every published change so "Check for update" can see it
 const INBOX = 'inbox';
 const COLORS = ['#ff9ec4', '#9ee0bd', '#9cc3ff', '#ffd36b', '#c6a8ff', '#ffb38a', '#8fdde3', '#c9c9d6'];
 
@@ -444,7 +445,15 @@ function viewSettings() {
       <button class="btn full" data-act="csv">Export tasks as CSV</button>
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
     </div>
-    <p class="center small muted">Workie · data stays on your phone</p>`;
+    <div class="card"><h3>App updates</h3>
+      <p class="small muted">Version ${APP_VERSION}${upd.latest && upd.latest !== APP_VERSION ? ` · <b style="color:var(--accent)">version ${esc(upd.latest)} is available</b>` : ''}</p>
+      <p class="small muted" id="updMsg">${esc(upd.msg)}</p>
+      ${upd.latest && upd.latest !== APP_VERSION
+        ? '<button class="btn primary full" data-act="doupdate">Update now</button>'
+        : `<button class="btn full" data-act="chkupdate"${upd.busy ? ' disabled' : ''}>${upd.busy ? 'Checking…' : 'Check for update'}</button>`}
+      <p class="small muted">Updating only reloads the app. Your tasks and projects stay on this phone.</p>
+    </div>
+    <p class="center small muted">Workie ${APP_VERSION} · data stays on your phone</p>`;
 }
 
 /* ===== 10. SHEETS (bottom pop-ups) ===== */
@@ -633,6 +642,8 @@ document.addEventListener('click', e => {
   if (a === 'export') { download('workie-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); return; }
   if (a === 'import') { $('#fileIn').click(); return; }
   if (a === 'csv') { exportCsv(); return; }
+  if (a === 'chkupdate') { checkUpdate(true); return; }
+  if (a === 'doupdate') { applyUpdate(); return; }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'fileIn' && e.target.files[0]) {
@@ -673,7 +684,11 @@ $('#searchBtn').onclick = () => {
 $('#search').addEventListener('input', e => { ui.search = e.target.value; render(); });
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; ui.adding = null; render(); window.scrollTo(0, 0); });
 $('#veil').onclick = closeSheet;
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea')) render(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (!document.activeElement.matches('input,textarea')) render();
+  autoCheckUpdate();
+});
 
 /* ===== 13. APP ICON (drawn at runtime so the file stays single & offline) ===== */
 function makeIcon() {
@@ -690,11 +705,45 @@ function makeIcon() {
   } catch (e) {}
 }
 
+/* ===== 14. UPDATES ===== */
+// Home-screen apps can keep showing an old copy. This fetches the live page, bypassing the cache,
+// and compares its APP_VERSION with the one running now.
+const upd = { latest: null, busy: false, msg: '' };
+const UPD_KEY = 'workie.lastUpdateCheck';
+async function checkUpdate(manual) {
+  upd.busy = true; if (manual) { upd.msg = ''; render(); }
+  try {
+    const url = location.href.split(/[?#]/)[0] + '?check=' + Date.now();
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const m = /const APP_VERSION = '([^']+)'/.exec(await res.text());
+    if (!m) throw new Error('no version');
+    upd.latest = m[1];
+    upd.msg = upd.latest === APP_VERSION ? '✓ You have the latest version.' : '';
+    try { localStorage.setItem(UPD_KEY, String(Date.now())); } catch (e) {}
+    if (!manual && upd.latest !== APP_VERSION) toast('✨ A Workie update is ready. Open Settings to update.');
+  } catch (e) {
+    if (manual) upd.msg = '⚠️ Could not check. Are you online?';
+  }
+  upd.busy = false;
+  if (manual || upd.latest !== APP_VERSION) render();
+}
+function applyUpdate() {
+  // Reload from a fresh address so Safari can't reuse the cached copy; the address is tidied after loading.
+  location.replace(location.href.split(/[?#]/)[0] + '?v=' + encodeURIComponent(upd.latest || Date.now()));
+}
+function autoCheckUpdate() {
+  let last = 0; try { last = +localStorage.getItem(UPD_KEY) || 0; } catch (e) {}
+  if (navigator.onLine !== false && Date.now() - last > 12 * 3600e3) checkUpdate(false);
+}
+
 /* ===== START ===== */
+if (/[?&](v|check)=/.test(location.search)) history.replaceState(null, '', location.pathname);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 $('#themeColor').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 render();
 makeIcon();
+autoCheckUpdate();
 </script>
 </body>
 </html>
