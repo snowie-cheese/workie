@@ -123,6 +123,11 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 .sheethdr{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .sheethdr h2{flex:1}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
+.tagbox{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:8px;min-height:110px;padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:text}
+.tagbox:focus-within{border-color:var(--accent)}
+.tag{display:inline-flex;align-items:center;gap:2px;max-width:100%;background:var(--soft);border-radius:999px;padding:3px 3px 3px 12px;font-size:15px;font-weight:600;word-break:break-word}
+.tag button{width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;color:var(--ink2);flex:none}
+.tagbox input{flex:1;min-width:150px;width:auto;border:0;padding:6px 4px;background:transparent}
 .sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
 .sw.on{border-color:var(--ink)}
 .picklist button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 6px;border-top:1px solid var(--line);font-size:17px;text-align:left}
@@ -143,7 +148,7 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
   </div>
   <div id="qaArea">
     <form class="qa" id="qaForm" autocomplete="off">
-      <input id="qa" enterkeyhint="done" placeholder="Add a task…  try: call Linh fri #acme !">
+      <input id="qa" enterkeyhint="done" placeholder="Add a task…">
       <button type="submit" aria-label="Add">+</button>
     </form>
     <div id="qaPreview"></div>
@@ -497,18 +502,47 @@ function editProject(id) {
     <div style="display:flex;gap:10px"><div style="width:76px"><label for="pEmoji">Emoji</label><input id="pEmoji" value="${esc(p.emoji)}" style="text-align:center;font-size:22px;padding:6px"></div>
     <div style="flex:1"><label for="pName">Name</label><input id="pName" value="${esc(p.name)}" placeholder="e.g. Acme rollout"></div></div>
     <label>Colour</label><div class="swatches">${COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" style="background:${c}" data-c="${c}"></button>`).join('')}</div>
-    <label for="pKw">Keywords (comma separated)</label>
-    <input id="pKw" value="${esc(p.keywords.join(', '))}" placeholder="client name, people, system">
-    <p class="small muted">Any task containing one of these words goes to this project automatically.</p>`}
+    <label for="pKw">Keywords</label>
+    <div class="tagbox" id="pTags"><input id="pKw" enterkeyhint="enter" autocapitalize="off" placeholder="Type a word, press Return"></div>
+    <p class="small muted">Any task containing one of these words goes to this project automatically. Tap × to remove one.</p>`}
     <label for="pNotes">Project notes</label>
     <textarea id="pNotes" rows="4" placeholder="Links, contacts, context…">${esc(p.notes || '')}</textarea>
     ${id && !isInbox ? `<div class="btns"><button class="btn" id="pUp">↑ Move up</button><button class="btn" id="pDown">↓ Move down</button></div>
       <div class="btns"><button class="btn" id="pArch">Archive</button>${count ? '' : '<button class="btn danger" id="pDel">Delete</button>'}</div>` : ''}`);
   $('#sheet').querySelectorAll('.sw').forEach(b => b.onclick = () => { color = b.dataset.c; $('#sheet').querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); });
+
+  // Keyword tags (like adding people to a Teams meeting): Return or comma adds, × or Backspace removes.
+  const kws = (p.keywords || []).slice();
+  const box = $('#pTags'), kwIn = $('#pKw');
+  const drawTags = () => {
+    box.querySelectorAll('.tag').forEach(t => t.remove());
+    kws.forEach((k, i) => {
+      const tag = document.createElement('span'); tag.className = 'tag';
+      tag.innerHTML = `${esc(k)}<button type="button" aria-label="Remove ${esc(k)}">×</button>`;
+      tag.querySelector('button').onclick = e => { e.stopPropagation(); kws.splice(i, 1); drawTags(); };
+      box.insertBefore(tag, kwIn);
+    });
+  };
+  const addKw = raw => {
+    for (const k of String(raw).split(',').map(s => s.trim()).filter(Boolean))
+      if (!kws.some(x => x.toLowerCase() === k.toLowerCase())) kws.push(k);
+    drawTags();
+  };
+  if (box) {
+    drawTags();
+    box.onclick = () => kwIn.focus();
+    kwIn.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); addKw(kwIn.value); kwIn.value = ''; }
+      else if (e.key === 'Backspace' && !kwIn.value && kws.length) { kws.pop(); drawTags(); }
+    };
+    kwIn.oninput = () => { if (kwIn.value.includes(',')) { const parts = kwIn.value.split(','); kwIn.value = parts.pop(); addKw(parts.join(',')); } };
+    kwIn.onblur = () => { if (kwIn.value.trim()) { addKw(kwIn.value); kwIn.value = ''; } };
+  }
+
   $('#pSave').onclick = () => {
     if (!isInbox) {
       const name = $('#pName').value.trim(); if (!name) { toast('Give it a name'); return; }
-      Object.assign(p, { name, emoji: $('#pEmoji').value.trim() || '📁', color, keywords: $('#pKw').value.split(',').map(s => s.trim()).filter(Boolean) });
+      Object.assign(p, { name, emoji: $('#pEmoji').value.trim() || '📁', color, keywords: (addKw(kwIn.value), kws.slice()) });
     }
     p.notes = $('#pNotes').value;
     if (!id) { p.id = uid(); p.archived = false; S.projects.push(p); }
