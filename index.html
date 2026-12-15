@@ -96,24 +96,6 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 .donetog{font-size:13px;font-weight:700;color:var(--ink2);padding:8px 2px 2px}
 .addfirst{display:block;width:100%;padding:18px;border-radius:18px;border:2px dashed var(--line);color:var(--accent);font-weight:700;margin-bottom:14px}
 
-/* Meetings */
-.mtools{display:flex;gap:8px;margin-bottom:8px}
-.mtools button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:15px}
-.mtools button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.pastebanner{display:block;width:100%;padding:16px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:18px;margin-bottom:12px}
-.dayhdr{font-size:15px;font-weight:800;margin:18px 4px 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
-.dayhdr.today{color:var(--accent)}
-.mtg{display:flex;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-left:7px solid var(--cc);border-radius:16px;padding:10px 12px;margin-bottom:8px}
-.mtg.past{opacity:.55}
-.mtg.now{box-shadow:0 0 0 2.5px var(--accent)}
-.mtime{width:56px;flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
-.mtime span{display:block;font-weight:500;color:var(--ink2);font-size:13px}
-.mmain{flex:1;min-width:0}
-.mtitle{font-weight:700;word-wrap:break-word}
-.mrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
-.join{background:#5b5fc7;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;text-decoration:none}
-.mnote{margin-top:8px;min-height:70px;font-size:15px}
-
 /* Settings */
 .card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
 .card h3{margin-bottom:6px}
@@ -171,7 +153,6 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 <main id="main"></main>
 <nav id="tabs">
   <button data-tab="projects"><i>📋</i>Projects</button>
-  <button data-tab="meetings"><i>📅</i>Meetings</button>
   <button data-tab="settings"><i>⚙️</i>Settings</button>
 </nav>
 <div id="veil" hidden></div>
@@ -183,25 +164,25 @@ main{padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 const KEY = 'workie.v1';
 const INBOX = 'inbox';
 const COLORS = ['#ff9ec4', '#9ee0bd', '#9cc3ff', '#ffd36b', '#c6a8ff', '#ffb38a', '#8fdde3', '#c9c9d6'];
-const CAL_COLORS = ['#7c8cff', '#ff8fb8', '#4cc9a0', '#ffb547', '#b07cff', '#4db8e8', '#ff7f6b', '#9aa0b4'];
 
 function blank() {
   return {
     v: 1,
     projects: [{ id: INBOX, name: 'Inbox', emoji: '📥', color: '#c9c9d6', keywords: [], notes: '', archived: false }],
-    tasks: [], meetings: [], mnotes: {}, calColors: {}, collapsed: {},
-    settings: { shortcut: 'Workie Meetings' }, lastImport: null,
+    tasks: [], collapsed: {},
   };
 }
+// Drops meeting data saved by older versions of Workie.
+function clean(d) { for (const k of ['meetings', 'mnotes', 'calColors', 'settings', 'lastImport']) delete d[k]; return d; }
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+  try { const raw = localStorage.getItem(KEY); if (raw) return clean(Object.assign(blank(), JSON.parse(raw))); } catch (e) {}
   return blank();
 }
 let S = load();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Could not save'); } }
 
 // Screen-only state (not saved)
-const ui = { tab: 'projects', filter: 'all', search: '', searchOpen: false, adding: null, showDone: {}, qaPid: null, awaitingPaste: false, openNotes: {}, showPast: false };
+const ui = { tab: 'projects', filter: 'all', search: '', searchOpen: false, adding: null, showDone: {}, qaPid: null };
 
 /* ===== 2. HELPERS ===== */
 const $ = s => document.querySelector(s);
@@ -214,7 +195,6 @@ const fromStr = s => { const [y, m, d] = s.split('-').map(Number); return new Da
 const addDays = (s, n) => { const d = fromStr(s); d.setDate(d.getDate() + n); return dstr(d); };
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 function dayDiff(s) { return Math.round((fromStr(s) - fromStr(today())) / 864e5); }
 function fmtDue(s) {
   const n = dayDiff(s);
@@ -223,11 +203,6 @@ function fmtDue(s) {
   if (n > 1 && n < 7) return WD[d.getDay()];
   return d.getDate() + ' ' + MON[d.getMonth()];
 }
-function fmtDay(s) {
-  const n = dayDiff(s), d = fromStr(s), base = WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
-  return n === 0 ? 'Today · ' + base : n === 1 ? 'Tomorrow · ' + base : base;
-}
-function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 const proj = id => S.projects.find(p => p.id === id) || S.projects[0];
 const activeProjects = () => S.projects.filter(p => !p.archived);
 const norm = s => ' ' + String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
@@ -345,8 +320,8 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   $('#qaArea').hidden = ui.tab !== 'projects';
   $('#searchBtn').hidden = ui.tab !== 'projects';
-  $('#htitle').textContent = ui.tab === 'projects' ? 'Workie' : ui.tab === 'meetings' ? 'Meetings' : 'Settings';
-  $('#main').innerHTML = ui.tab === 'projects' ? viewProjects() : ui.tab === 'meetings' ? viewMeetings() : viewSettings();
+  $('#htitle').textContent = ui.tab === 'projects' ? 'Workie' : 'Settings';
+  $('#main').innerHTML = ui.tab === 'projects' ? viewProjects() : viewSettings();
   renderPreview();
   if (ui.adding) { const el = document.querySelector('.inline-add input'); if (el) el.focus(); }
 }
@@ -374,21 +349,15 @@ function taskRow(t) {
     <div class="tbody" data-act="edit" data-id="${t.id}"><div class="ttext">${esc(t.text)}</div><div class="tmeta">${chips.join('')}</div></div>
   </div>`;
 }
-function nextMeetingFor(pid) {
-  const now = Date.now();
-  return upcomingMeetings().find(m => new Date(m.end).getTime() > now && meetingProject(m) === pid);
-}
 function viewProjects() {
   const td = today(), open = S.tasks.filter(t => !t.done);
   const overdue = open.filter(t => t.due && t.due < td).length;
   const dueToday = open.filter(t => t.due === td).length;
   const urgent = open.filter(t => t.urgent).length;
-  const mToday = S.meetings.filter(m => dstr(new Date(m.start)) === td).length;
   let h = `<div class="todaybar">
     <button class="tbchip${ui.filter === 'all' ? ' on' : ''}" data-act="filter" data-f="all"><b>${open.length}</b><span>All open</span></button>
     <button class="tbchip hot${ui.filter === 'today' ? ' on' : ''}" data-act="filter" data-f="today"><b>${overdue + dueToday}</b><span>${overdue ? overdue + ' overdue · ' : ''}Due today</span></button>
     <button class="tbchip hot${ui.filter === 'urgent' ? ' on' : ''}" data-act="filter" data-f="urgent"><b>${urgent}</b><span>Urgent</span></button>
-    <button class="tbchip" data-act="tab" data-tab="meetings"><b>${mToday}</b><span>Meetings today</span></button>
   </div>`;
   const stale = staleTasks().length;
   if (stale && ui.filter === 'all' && !ui.search) h += `<button class="notice" data-act="cleanup">🧹 ${stale} task${stale > 1 ? 's' : ''} untouched for 30+ days. Tidy up?</button>`;
@@ -412,10 +381,8 @@ function viewProjects() {
     const closed = S.collapsed[p.id] && !filtering && ui.adding !== p.id;
     const allOpen = S.tasks.filter(t => t.pid === p.id && !t.done);
     const nextDue = allOpen.map(t => t.due).filter(Boolean).sort()[0];
-    const nm = p.id === INBOX ? null : nextMeetingFor(p.id);
     const sub = [allOpen.length ? allOpen.length + ' open' : 'All clear ✨'];
     if (nextDue) sub.push('next ' + fmtDue(nextDue));
-    if (nm) sub.push('📅 ' + (dstr(new Date(nm.start)) === td ? hm(new Date(nm.start)) : fmtDue(dstr(new Date(nm.start)))) + ' ' + nm.title);
     h += `<section class="proj${closed ? ' closed' : ''}" style="--pc:${esc(p.color)}">
       <div class="phead" data-act="collapse" data-pid="${p.id}">
         <span class="pemoji">${esc(p.emoji)}</span>
@@ -438,130 +405,9 @@ function viewProjects() {
   return h;
 }
 
-/* ===== 8. MEETINGS ===== */
-function calColor(cal) {
-  if (!cal) return CAL_COLORS[CAL_COLORS.length - 1];
-  if (!S.calColors[cal]) { S.calColors[cal] = CAL_COLORS[Object.keys(S.calColors).length % CAL_COLORS.length]; save(); }
-  return S.calColors[cal];
-}
-function meetingProject(m) { return m.pid || guessProject(m.title + ' ' + (m.cal || '')); }
-function upcomingMeetings() { return S.meetings.slice().sort((a, b) => a.start.localeCompare(b.start)); }
-function findJoin(s) {
-  const m = /https?:\/\/(?:teams\.microsoft\.com|teams\.live\.com|[\w.-]*zoom\.us|meet\.google\.com)\/[^\s<>"'\])]+/i.exec(s || '');
-  return m ? m[0] : '';
-}
-function parseDate(s) {
-  if (!s) return null;
-  let d = new Date(s); if (!isNaN(d)) return d;
-  d = new Date(String(s).replace(/\s+at\s+/i, ' ')); return isNaN(d) ? null : d;
-}
-// Text made by the iPhone Shortcut: blocks that start with @@EVENT, one "X: value" line per field.
-function parseEvents(txt) {
-  const out = [];
-  for (const block of String(txt).split('@@EVENT').slice(1)) {
-    const f = {}, notes = []; let inNotes = false;
-    for (const line of block.split(/\r?\n/)) {
-      if (inNotes) { notes.push(line); continue; }
-      const m = /^\s*([TSECALUN]):\s?(.*)$/.exec(line);
-      if (!m) continue;
-      if (m[1] === 'N') { inNotes = true; notes.push(m[2]); } else f[m[1]] = m[2].trim();
-    }
-    const start = parseDate(f.S); if (!start) continue;
-    let end = parseDate(f.E); if (!end || end < start) end = new Date(start.getTime() + 30 * 6e4);
-    const allDay = /^(yes|true|1)$/i.test(f.A || '');
-    const title = f.T || '(No title)', cal = f.C || '';
-    const n = notes.join('\n');
-    out.push({ id: hash(cal + '|' + title + '|' + start.toISOString()), title, cal, loc: f.L || '', start: start.toISOString(), end: end.toISOString(), allDay,
-      join: findJoin((f.U || '') + ' ' + (f.L || '') + ' ' + n) || (/^https?:\/\//.test(f.U || '') ? f.U : ''), src: 'import' });
-  }
-  return out;
-}
-function importEvents(list) {
-  if (!list.length) { toast('No meetings found in the copied text'); return false; }
-  // Replace from "now" (or the earliest imported meeting) so meetings earlier today survive a Shortcut that only looks ahead.
-  const from = Math.min(Date.now(), ...list.map(m => new Date(m.start).getTime()));
-  const keepPid = {}; S.meetings.forEach(m => { if (m.pid) keepPid[m.id] = m.pid; });
-  // Replace imported meetings from the start of the new window onward; keep older history and manual ones.
-  S.meetings = S.meetings.filter(m => m.src !== 'import' || new Date(m.start).getTime() < from);
-  const seen = new Set(S.meetings.map(m => m.id));
-  for (const m of list) if (!seen.has(m.id)) { if (keepPid[m.id]) m.pid = keepPid[m.id]; S.meetings.push(m); seen.add(m.id); }
-  const cutoff = Date.now() - 30 * 864e5;
-  S.meetings = S.meetings.filter(m => new Date(m.end).getTime() > cutoff);
-  for (const id of Object.keys(S.mnotes)) if (!S.meetings.some(m => m.id === id)) delete S.mnotes[id];
-  S.lastImport = Date.now(); save();
-  toast(`📅 ${list.length} meeting${list.length > 1 ? 's' : ''} updated`);
-  return true;
-}
-async function pasteMeetings() {
-  ui.awaitingPaste = false;
-  try {
-    const txt = await navigator.clipboard.readText();
-    if (txt && txt.includes('@@EVENT')) { importEvents(parseEvents(txt)); render(); return; }
-  } catch (e) {}
-  render(); openPasteSheet();
-}
-function runShortcut() {
-  ui.awaitingPaste = true; render();
-  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.settings.shortcut || 'Workie Meetings');
-}
-function meetingCard(m) {
-  const s = new Date(m.start), e = new Date(m.end), now = Date.now();
-  const past = e.getTime() < now, live = s.getTime() <= now && e.getTime() > now;
-  const pid = meetingProject(m), p = pid ? proj(pid) : null;
-  const note = S.mnotes[m.id] || '';
-  return `<div class="mtg${past ? ' past' : ''}${live ? ' now' : ''}" style="--cc:${esc(calColor(m.cal))}">
-    <div class="mtime">${m.allDay ? 'All day' : hm(s) + `<span>${hm(e)}</span>`}</div>
-    <div class="mmain">
-      <div class="mtitle">${live ? '<span class="chip acc">Now</span> ' : ''}${esc(m.title)}</div>
-      <div class="mrow">
-        ${m.cal ? `<span class="chip" style="background:color-mix(in srgb,${esc(calColor(m.cal))} 22%,transparent)">${esc(m.cal)}</span>` : ''}
-        <button class="chip btn" data-act="mproj" data-id="${m.id}">${p ? esc(p.emoji + ' ' + p.name) : '＋ project'}</button>
-        ${m.join ? `<a class="join" href="${esc(m.join)}">Join</a>` : ''}
-        <button class="chip btn" data-act="mnote" data-id="${m.id}">📝${note ? ' •' : ''}</button>
-        <button class="chip btn" data-act="mtask" data-id="${m.id}">＋ task</button>
-        ${m.src === 'manual' ? `<button class="chip btn" data-act="mdel" data-id="${m.id}">🗑</button>` : ''}
-      </div>
-      ${m.loc && !/^https?:/.test(m.loc) && !(m.join && /teams|zoom|meet/i.test(m.loc)) ?`<div class="small muted" style="margin-top:4px">📍 ${esc(m.loc)}</div>` : ''}
-      ${ui.openNotes[m.id] ? `<textarea class="mnote" data-note="${m.id}" placeholder="Notes for this meeting…">${esc(note)}</textarea>` : ''}
-    </div>
-  </div>`;
-}
-function viewMeetings() {
-  let h = '';
-  if (ui.awaitingPaste) h += `<button class="pastebanner" data-act="paste">📥 Tap to paste meetings</button>`;
-  h += `<div class="mtools">
-    <button class="primary" data-act="runsc">🔄 Get meetings</button>
-    <button data-act="paste">📥 Paste</button>
-    <button data-act="madd">＋ Add</button>
-  </div>
-  <p class="small muted center">${S.lastImport ? 'Updated ' + fmtAgo(S.lastImport) : 'Not imported yet. See Settings → Meetings for the one-time setup.'}</p>`;
-  const td = today(), list = upcomingMeetings();
-  const past = list.filter(m => dstr(new Date(m.start)) < td);
-  const coming = list.filter(m => dstr(new Date(m.start)) >= td);
-  if (!coming.length) h += `<p class="center muted" style="margin-top:30px">No upcoming meetings 🌿</p>`;
-  let day = '';
-  for (const m of coming) {
-    const d = dstr(new Date(m.start));
-    if (d !== day) { day = d; h += `<div class="dayhdr${d === td ? ' today' : ''}">${esc(fmtDay(d))}</div>`; }
-    h += meetingCard(m);
-  }
-  if (past.length) {
-    h += `<button class="donetog" data-act="showpast" style="margin-top:16px">${ui.showPast ? '▾' : '▸'} Earlier meetings (${past.length})</button>`;
-    if (ui.showPast) { day = ''; for (const m of past.reverse()) { const d = dstr(new Date(m.start)); if (d !== day) { day = d; h += `<div class="dayhdr">${esc(fmtDay(d))}</div>`; } h += meetingCard(m); } }
-  }
-  return h;
-}
-function fmtAgo(t) {
-  const m = Math.round((Date.now() - t) / 6e4);
-  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
-  const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
-  return Math.round(h / 24) + ' days ago';
-}
-
-/* ===== 9. SETTINGS ===== */
+/* ===== 8. SETTINGS ===== */
 function viewSettings() {
   const ps = activeProjects().filter(p => p.id !== INBOX), arch = S.projects.filter(p => p.archived);
-  const cals = Object.keys(S.calColors);
   const oldDone = S.tasks.filter(t => t.done && Date.now() - t.doneAt > STALE_MS).length;
   return `<div class="card"><h3>Projects</h3>
       ${ps.map(p => `<div class="row"><span class="pemoji" style="--pc:${esc(p.color)}">${esc(p.emoji)}</span>
@@ -569,12 +415,6 @@ function viewSettings() {
         <button class="btn" data-act="pedit" data-pid="${p.id}">Edit</button></div>`).join('') || '<p class="muted small">No projects yet.</p>'}
       <button class="btn primary full" data-act="newproj">＋ New project</button>
       ${arch.length ? `<p class="small muted" style="margin-top:14px">Archived</p>` + arch.map(p => `<div class="row"><div class="grow">${esc(p.emoji + ' ' + p.name)}</div><button class="btn" data-act="unarch" data-pid="${p.id}">Restore</button></div>`).join('') : ''}
-    </div>
-    <div class="card"><h3>Meetings</h3>
-      <p class="small muted">Workie reads your meetings from the iPhone Calendar app with a Shortcut. Set it up once using the steps in the README. Tap a project’s ⋯ to add keywords, or add a calendar’s name as a keyword so all its meetings go to that project.</p>
-      <label for="scName">Shortcut name</label>
-      <input id="scName" value="${esc(S.settings.shortcut)}">
-      ${cals.length ? '<label>Calendars seen</label>' + cals.map(c => `<span class="chip" style="margin:0 6px 6px 0;background:color-mix(in srgb,${esc(S.calColors[c])} 30%,transparent)">${esc(c)}</span>`).join('') : ''}
     </div>
     <div class="card"><h3>Tidy up</h3>
       <p class="small muted">${staleTasks().length} open task(s) untouched for 30+ days · ${oldDone} done task(s) older than 30 days</p>
@@ -658,8 +498,8 @@ function editProject(id) {
     <div style="flex:1"><label for="pName">Name</label><input id="pName" value="${esc(p.name)}" placeholder="e.g. Acme rollout"></div></div>
     <label>Colour</label><div class="swatches">${COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" style="background:${c}" data-c="${c}"></button>`).join('')}</div>
     <label for="pKw">Keywords (comma separated)</label>
-    <input id="pKw" value="${esc(p.keywords.join(', '))}" placeholder="client name, people, calendar name">
-    <p class="small muted">Any task or meeting containing one of these words goes to this project automatically.</p>`}
+    <input id="pKw" value="${esc(p.keywords.join(', '))}" placeholder="client name, people, system">
+    <p class="small muted">Any task containing one of these words goes to this project automatically.</p>`}
     <label for="pNotes">Project notes</label>
     <textarea id="pNotes" rows="4" placeholder="Links, contacts, context…">${esc(p.notes || '')}</textarea>
     ${id && !isInbox ? `<div class="btns"><button class="btn" id="pUp">↑ Move up</button><button class="btn" id="pDown">↓ Move down</button></div>
@@ -685,33 +525,6 @@ function editProject(id) {
     $('#pArch').onclick = () => { p.archived = true; save(); closeSheet(); render(); toast('Archived. Restore it in Settings.'); };
     if ($('#pDel')) $('#pDel').onclick = () => { S.projects.splice(S.projects.indexOf(p), 1); save(); closeSheet(); render(); };
   }
-}
-
-function addMeetingSheet() {
-  const td = today();
-  openSheet(`<div class="sheethdr"><h2>Add meeting</h2><button class="btn primary" id="mSave">Save</button></div>
-    <p class="small muted">For an account that can’t be connected to the iPhone Calendar.</p>
-    <label for="mT">Title</label><input id="mT">
-    <label for="mD">Date</label><input type="date" id="mD" value="${td}">
-    <div style="display:flex;gap:10px"><div style="flex:1"><label for="mS">Start</label><input type="time" id="mS" value="10:00"></div>
-    <div style="flex:1"><label for="mE">End</label><input type="time" id="mE" value="10:30"></div></div>
-    <label for="mC">Account / calendar (optional)</label><input id="mC" placeholder="e.g. Client B">
-    <label for="mJ">Teams link (optional)</label><input id="mJ" type="url" placeholder="https://teams.microsoft.com/…">`);
-  $('#mSave').onclick = () => {
-    const title = $('#mT').value.trim(), d = $('#mD').value; if (!title || !d) { toast('Add a title and date'); return; }
-    const [y, mo, da] = d.split('-').map(Number);
-    const at = t => { const [h, mi] = (t || '00:00').split(':').map(Number); return new Date(y, mo - 1, da, h, mi); };
-    let s = at($('#mS').value), e = at($('#mE').value); if (e <= s) e = new Date(s.getTime() + 30 * 6e4);
-    S.meetings.push({ id: uid(), title, cal: $('#mC').value.trim(), loc: '', start: s.toISOString(), end: e.toISOString(), allDay: false, join: findJoin($('#mJ').value) || $('#mJ').value.trim(), src: 'manual' });
-    save(); closeSheet(); render();
-  };
-}
-
-function openPasteSheet() {
-  openSheet(`<div class="sheethdr"><h2>Paste meetings</h2><button class="btn primary" id="pgo">Import</button></div>
-    <p class="small muted">Long-press the box below and tap <b>Paste</b>. It should contain the text copied by the Workie Meetings Shortcut.</p>
-    <textarea id="ptxt" rows="8"></textarea>`);
-  $('#pgo').onclick = () => { if (importEvents(parseEvents($('#ptxt').value))) { closeSheet(); render(); } };
 }
 
 function cleanupSheet() {
@@ -764,18 +577,6 @@ document.addEventListener('click', e => {
     projectPicker('Add to project', v => { ui.qaPid = v || INBOX; renderPreview(); $('#qa').focus(); }, ui.qaPid);
     return;
   }
-  if (a === 'runsc') { runShortcut(); return; }
-  if (a === 'paste') { pasteMeetings(); return; }
-  if (a === 'madd') { addMeetingSheet(); return; }
-  if (a === 'showpast') { ui.showPast = !ui.showPast; render(); return; }
-  if (a === 'mnote') { ui.openNotes[id] = !ui.openNotes[id]; render(); const ta = document.querySelector(`[data-note="${id}"]`); if (ta) ta.focus(); return; }
-  if (a === 'mproj') {
-    const m = S.meetings.find(x => x.id === id);
-    projectPicker('Meeting belongs to', v => { m.pid = v || null; save(); render(); }, meetingProject(m), true);
-    return;
-  }
-  if (a === 'mtask') { const m = S.meetings.find(x => x.id === id); editTask(null, { pid: meetingProject(m) || INBOX, text: '' }); return; }
-  if (a === 'mdel') { const i = S.meetings.findIndex(x => x.id === id); const m = S.meetings.splice(i, 1)[0]; save(); render(); toast('Meeting removed', () => { S.meetings.splice(i, 0, m); save(); render(); }); return; }
   if (a === 'export') { download('workie-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); return; }
   if (a === 'import') { $('#fileIn').click(); return; }
   if (a === 'csv') { exportCsv(); return; }
@@ -787,15 +588,11 @@ document.addEventListener('change', e => {
       try {
         const d = JSON.parse(r.result); if (!Array.isArray(d.projects) || !Array.isArray(d.tasks)) throw 0;
         if (!confirm('Replace everything on this phone with this backup?')) return;
-        S = Object.assign(blank(), d); save(); render(); toast('Backup restored');
+        S = clean(Object.assign(blank(), d)); save(); render(); toast('Backup restored');
       } catch (err) { toast('⚠️ That file is not a Workie backup'); }
     };
     r.readAsText(e.target.files[0]);
   }
-  if (e.target.id === 'scName') { S.settings.shortcut = e.target.value.trim() || 'Workie Meetings'; save(); }
-});
-document.addEventListener('input', e => {
-  if (e.target.dataset.note) { const v = e.target.value; if (v.trim()) S.mnotes[e.target.dataset.note] = v; else delete S.mnotes[e.target.dataset.note]; save(); }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('.inline-add'); if (!f) return;
@@ -840,7 +637,6 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 $('#themeColor').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
 render();
 makeIcon();
-setInterval(() => { if (ui.tab === 'meetings' && !document.activeElement.matches('input,textarea')) render(); }, 60000);
 </script>
 </body>
 </html>
