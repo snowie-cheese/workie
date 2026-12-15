@@ -43,6 +43,10 @@ label{display:block;font-size:14px;font-weight:700;color:var(--ink2);margin:14px
 .qa input{border-radius:14px;padding:12px 14px}
 .qa button{flex:none;width:50px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-size:26px;font-weight:700}
 #qaPreview{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.chip.btn.sm{padding:4px 10px;font-size:13px}
+.chip.on.urg{background:color-mix(in srgb,var(--warn) 18%,var(--surface));border-color:var(--warn);color:var(--warn)}
+.qdate{position:relative;overflow:hidden;cursor:pointer}
+.qdate input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer}
 #search{margin-top:8px}
 
 /* Chips */
@@ -289,9 +293,10 @@ function parseQuick(raw, defaultPid) {
 }
 
 /* ===== 5. TASK ACTIONS ===== */
-function addTask(raw, defaultPid, overridePid) {
+function addTask(raw, defaultPid, overridePid, extras) {
   const q = parseQuick(raw, defaultPid);
   if (!q.text) return null;
+  if (extras) Object.assign(q, extras);
   if (q.newProject) {
     const p = { id: uid(), name: q.newProject, emoji: '📁', color: COLORS[S.projects.length % COLORS.length], keywords: [], notes: '', archived: false };
     S.projects.push(p); q.pid = p.id;
@@ -333,14 +338,22 @@ function render() {
 
 function renderPreview() {
   const raw = $('#qa').value; const el = $('#qaPreview');
-  if (!raw.trim()) { el.innerHTML = ''; return; }
-  const q = parseQuick(raw, INBOX);
+  const q = parseQuick(raw, INBOX), td = today();
+  const { due, urgent } = qaExtras(q);
+  const presets = [['Today', td], ['Tomorrow', addDays(td, 1)], ['Next Mon', nextMonday()]];
+  const custom = due && !presets.some(([, v]) => v === due);
   const p = ui.qaPid ? proj(ui.qaPid) : q.newProject ? null : proj(q.pid);
   el.innerHTML =
-    `<button class="chip btn" data-act="pickqa">→ ${p ? esc(p.emoji + ' ' + p.name) : '＋ new project “' + esc(q.newProject) + '”'} ▾</button>` +
-    (q.due ? `<span class="chip acc">📆 ${esc(fmtDue(q.due))}</span>` : '') +
-    (q.urgent ? '<span class="chip warn">❗ urgent</span>' : '');
+    (raw.trim() ? `<button class="chip btn sm" data-act="pickqa">→ ${p ? esc(p.emoji + ' ' + p.name) : '＋ new project “' + esc(q.newProject) + '”'} ▾</button>` : '') +
+    presets.map(([l, v]) => `<button class="chip btn sm${due === v ? ' on' : ''}" data-act="qdue" data-v="${v}">${l}</button>`).join('') +
+    `<label class="chip btn sm qdate${custom ? ' on' : ''}">📆 ${custom ? esc(fmtDue(due)) : 'Date'}<input type="date" data-qdate value="${esc(due || '')}" aria-label="Pick a due date"></label>` +
+    `<button class="chip btn sm${urgent ? ' on urg' : ''}" data-act="qurg">❗ Urgent</button>`;
 }
+// Chips under the quick-add box win over words typed in the text ("tmr", "!").
+function qaExtras(q) {
+  return { due: ui.qaDue !== undefined ? ui.qaDue : q.due, urgent: ui.qaUrgent !== undefined ? ui.qaUrgent : q.urgent };
+}
+function nextMonday() { const td = today(); return addDays(td, ((8 - fromStr(td).getDay()) % 7) || 7); }
 
 /* ===== 7. RENDER: projects dashboard ===== */
 function taskRow(t) {
@@ -611,6 +624,12 @@ document.addEventListener('click', e => {
     projectPicker('Add to project', v => { ui.qaPid = v || INBOX; renderPreview(); $('#qa').focus(); }, ui.qaPid);
     return;
   }
+  if (a === 'qdue') {
+    const cur = qaExtras(parseQuick($('#qa').value, INBOX)).due;
+    ui.qaDue = cur === el.dataset.v ? null : el.dataset.v;   // tap again to clear
+    renderPreview(); return;
+  }
+  if (a === 'qurg') { ui.qaUrgent = !qaExtras(parseQuick($('#qa').value, INBOX)).urgent; renderPreview(); return; }
   if (a === 'export') { download('workie-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); return; }
   if (a === 'import') { $('#fileIn').click(); return; }
   if (a === 'csv') { exportCsv(); return; }
@@ -636,12 +655,17 @@ document.addEventListener('submit', e => {
 });
 $('#qaForm').addEventListener('submit', e => {
   e.preventDefault();
-  const t = addTask($('#qa').value, INBOX, ui.qaPid);
+  const t = addTask($('#qa').value, INBOX, ui.qaPid, qaExtras(parseQuick($('#qa').value, INBOX)));
   if (!t) return;
-  $('#qa').value = ''; ui.qaPid = null; ui.filter = 'all'; render();
+  $('#qa').value = ''; ui.qaPid = null; ui.qaDue = undefined; ui.qaUrgent = undefined; ui.filter = 'all'; render();
   toast('Added to ' + proj(t.pid).emoji + ' ' + proj(t.pid).name);
 });
 $('#qa').addEventListener('input', () => { if (!$('#qa').value.trim()) ui.qaPid = null; renderPreview(); });
+// Keep the keyboard open while tapping the due/urgent chips (the date chip still opens its picker).
+$('#qaPreview').addEventListener('mousedown', e => { if (e.target.closest('button') && document.activeElement === $('#qa')) e.preventDefault(); });
+$('#qaPreview').addEventListener('change', e => {
+  if (e.target.matches('[data-qdate]')) { ui.qaDue = e.target.value || null; renderPreview(); }
+});
 $('#searchBtn').onclick = () => {
   ui.searchOpen = !ui.searchOpen; $('#search').hidden = !ui.searchOpen; $('#searchBtn').classList.toggle('on', ui.searchOpen);
   if (ui.searchOpen) $('#search').focus(); else { $('#search').value = ''; ui.search = ''; render(); }
